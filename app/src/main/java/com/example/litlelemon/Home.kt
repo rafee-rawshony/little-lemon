@@ -10,6 +10,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +37,10 @@ import com.example.litlelemon.ui.theme.MarkaziText
 fun Home(navController: NavHostController, database: AppDatabase) {
     // collect real time data from database
     val menuItems by database.menuItemDao().getAllMenuItems().observeAsState(emptyList())
+
+    // States for Search and Category filter
+    var searchPhrase by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -119,8 +126,8 @@ fun Home(navController: NavHostController, database: AppDatabase) {
             Spacer(modifier = Modifier.height(16.dp))
             // Search Bar
             OutlinedTextField(
-                value = "",
-                onValueChange = {},
+                value = searchPhrase,
+                onValueChange = { searchPhrase = it },
                 placeholder = { Text("Enter search phrase", fontFamily = Karla) },
                 modifier = Modifier
                     .fillMaxWidth(),
@@ -153,29 +160,52 @@ fun Home(navController: NavHostController, database: AppDatabase) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            CategoryButton(title = "Starters")
-            CategoryButton(title = "Mains")
-            CategoryButton(title = "Desserts")
-            CategoryButton(title = "Drinks")
+            CategoryButton(title = "starters", selectedCategory = selectedCategory) { selectedCategory = it }
+            CategoryButton(title = "mains", selectedCategory = selectedCategory) { selectedCategory = it }
+            CategoryButton(title = "desserts", selectedCategory = selectedCategory) { selectedCategory = it }
+            CategoryButton(title = "drinks", selectedCategory = selectedCategory) { selectedCategory = it }
         }
         
         HorizontalDivider(modifier = Modifier.padding(top = 8.dp), color = Color.LightGray)
 
+        // Filter Logic:
+        var filteredMenuItems = menuItems
+
+        // Filter by Search Phrase
+        if (searchPhrase.isNotBlank()) {
+            filteredMenuItems = filteredMenuItems.filter { 
+                it.title.contains(searchPhrase, ignoreCase = true) 
+            }
+        }
+
+        // Filter by Category
+        if (selectedCategory.isNotBlank()) {
+            filteredMenuItems = filteredMenuItems.filter { 
+                it.category.equals(selectedCategory, ignoreCase = true) 
+            }
+        }
+
         // 4. Menu Items List
-        MenuItems(menuItems)
+        MenuItems(filteredMenuItems)
     }
 }
 
 @Composable
-fun CategoryButton(title: String) {
+fun CategoryButton(title: String, selectedCategory: String, onCategorySelected: (String) -> Unit) {
+    val isSelected = title == selectedCategory
     Button(
-        onClick = { },
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEDEFEE)),
+        onClick = {
+            // Toggle selection
+            if (isSelected) onCategorySelected("") else onCategorySelected(title)
+        },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isSelected) Color(0xFFF4CE14) else Color(0xFFEDEFEE)
+        ),
         shape = RoundedCornerShape(16.dp)
     ) {
         Text(
-            text = title,
-            color = Color(0xFF333333),
+            text = title.replaceFirstChar { it.uppercase() },
+            color = if (isSelected) Color.White else Color(0xFF333333),
             fontWeight = FontWeight.Bold,
             fontFamily = Karla
         )
