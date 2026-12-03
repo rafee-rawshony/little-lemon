@@ -1,5 +1,6 @@
 package com.example.litlelemon
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -16,12 +17,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import com.example.litlelemon.ui.theme.Karla
 import com.example.litlelemon.ui.theme.LitleLemonTheme
 import com.example.litlelemon.ui.theme.MarkaziText
 
 @Composable
-fun Onboarding() {
+fun Onboarding(navController: NavHostController) {
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -130,7 +133,25 @@ fun Onboarding() {
         // 5. Register Button
         Button(
             onClick = {
-                Toast.makeText(context, "Registration successful!", Toast.LENGTH_SHORT).show()
+                if (firstName.isBlank() || lastName.isBlank() || email.isBlank()) {
+                    Toast.makeText(
+                        context,
+                        "Registration unsuccessful. Please enter all data.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    val sharedPreferences = context.getSharedPreferences("LittleLemon", Context.MODE_PRIVATE)
+                    sharedPreferences.edit().apply {
+                        putString("firstName", firstName)
+                        putString("lastName", lastName)
+                        putString("email", email)
+                        apply()
+                    }
+                    Toast.makeText(context, "Registration successful!", Toast.LENGTH_SHORT).show()
+                    navController.navigate(Home.route) {
+                        popUpTo(Onboarding.route) { inclusive = true }
+                    }
+                }
             },
             shape = RoundedCornerShape(8.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF4CE14)),
@@ -152,6 +173,6 @@ fun Onboarding() {
 @Composable
 fun OnboardingPreview() {
     LitleLemonTheme {
-        Onboarding()
+        Onboarding(rememberNavController())
     }
 }
